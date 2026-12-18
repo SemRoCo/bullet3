@@ -409,7 +409,7 @@ PYBIND11_MODULE(_giskardpy_bullet_bindings, m) {
     m.def("get_version", []() {
         return string_format("Better PyBullet. Built: %s %s", __DATE__, __TIME__);
     });
-    m.attr("__version__") = "1.0.0";
+    m.attr("__version__") = "1.1.0";
 
     py::class_<PreparedDistanceQuery>(m, "PreparedDistanceQuery", "The pairs of a get_closest_filtered_map_batch query and their maximum distances, converted once to be checked many times. It keeps its objects alive.")
         .def(py::init<py::dict>(), py::arg("query"));

@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "giskardpy_bullet_bindings"
-version = "1.0.1"
+version = "1.1.0"
 dynamic = ["license"]
 description = 'Custom bullet wrapper used by Giskardpy'
 keywords = [
