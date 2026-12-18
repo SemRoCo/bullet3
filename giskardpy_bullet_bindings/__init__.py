@@ -8,6 +8,7 @@ from ._giskardpy_bullet_bindings import CylinderShape, CylinderShapeX, CylinderS
 from ._giskardpy_bullet_bindings import KineverseWorld
 from ._giskardpy_bullet_bindings import LocalConvexResult, LocalRayResult, LocalShapeInfo
 from ._giskardpy_bullet_bindings import Matrix3, PolyedralConvexShape
+from ._giskardpy_bullet_bindings import PreparedDistanceQuery
 from ._giskardpy_bullet_bindings import QuadWord, Quaternion, RayResult
 from ._giskardpy_bullet_bindings import SphereShape, Transform, Vector3
 from ._giskardpy_bullet_bindings import batch_set_transforms, get_shape_filename, get_shape_filename_and_scale
@@ -17,6 +18,6 @@ __all__ = ["AllHitsRayResult", "BoxShape", "CapsuleShape", "ClosestConvexResult"
            "Collision", "CollisionObject", "CollisionShape", "CompoundShape", "ConeShape", "ContactPair",
            "ContactPoint", "ContactResult", "ConvexHullShape", "ConvexResult", "ConvexShape", "CollisionShape",
            "CylinderShapeX", "ConeShape", "KineverseWorld", "LocalConvexResult", "LocalRayResult", "LocalShapeInfo",
-           "Matrix3", "KineverseWorld", "QuadWord", "Quaternion", "ConeShape", "SphereShape", "Transform", "Vector3",
+           "Matrix3", "KineverseWorld", "PreparedDistanceQuery", "QuadWord", "Quaternion", "ConeShape", "SphereShape", "Transform", "Vector3",
            "batch_set_transforms", "get_shape_filename", "get_shape_filename_and_scale", "get_version",
            "load_convex_shape", "vhacd", "__version__"]
