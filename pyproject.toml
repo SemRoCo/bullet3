@@ -1,15 +1,15 @@
 [build-system]
 requires = [
     "setuptools>=42",
-    "scikit_build",
+    "scikit_build<1",
     "wheel",
-    "numpy>=1.20",
+    "numpy>=1.20,<2.3",
 ]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "giskardpy_bullet_bindings"
-version = "1.0.1"
+version = "1.1.0"
 dynamic = ["license"]
 description = 'Custom bullet wrapper used by Giskardpy'
 keywords = [

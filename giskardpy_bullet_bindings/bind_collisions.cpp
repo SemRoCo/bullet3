@@ -337,6 +337,70 @@ py::list py_get_closest_filtered_map_batch(KineverseWorld& world, py::dict query
     return out;
 }
 
+// A distance query converted from python once and run many times.
+struct PreparedDistanceQuery {
+    struct Check {
+        size_t a;
+        size_t b;
+        btScalar max_distance;
+    };
+    struct Aabb {
+        btVector3 min;
+        btVector3 max;
+    };
+
+    std::vector<CollisionObjectPtr> objects;
+    std::vector<Check> checks;
+    std::vector<Aabb> aabbs;
+
+    PreparedDistanceQuery(py::dict query) {
+        std::unordered_map<btCollisionObject*, size_t> index_of;
+        auto index = [&](CollisionObjectPtr object) {
+            auto inserted = index_of.emplace(object.get(), objects.size());
+            if (inserted.second)
+                objects.push_back(object);
+            return inserted.first->second;
+        };
+        checks.reserve(query.size());
+        for (auto item : query) {
+            py::tuple key = item.first.cast<py::tuple>();
+            size_t a = index(key[0].cast<CollisionObjectPtr>());
+            size_t b = index(key[1].cast<CollisionObjectPtr>());
+            checks.push_back({a, b, item.second.cast<btScalar>()});
+        }
+        aabbs.resize(objects.size());
+    }
+
+    void update_aabbs() {
+        for (size_t i = 0; i < objects.size(); i++)
+            objects[i]->getCollisionShape()->getAabb(objects[i]->getWorldTransform(), aabbs[i].min, aabbs[i].max);
+    }
+
+    bool is_out_of_reach(const Check& check) const {
+        const Aabb& a = aabbs[check.a];
+        const Aabb& b = aabbs[check.b];
+        const btScalar d = check.max_distance;
+        return a.min.x() > b.max.x() + d || b.min.x() > a.max.x() + d
+            || a.min.y() > b.max.y() + d || b.min.y() > a.max.y() + d
+            || a.min.z() > b.max.z() + d || b.min.z() > a.max.z() + d;
+    }
+};
+
+py::list py_get_closest_prepared(KineverseWorld& world, PreparedDistanceQuery& query) {
+    py::list out;
+    query.update_aabbs();
+    for (const auto& check : query.checks) {
+        if (query.is_out_of_reach(check))
+            continue;
+        const CollisionObjectPtr& obj_a = query.objects[check.a];
+        const CollisionObjectPtr& obj_b = query.objects[check.b];
+        for (const auto& closest_pair : py_check_collision(world, obj_a, obj_b, check.max_distance))
+            for (const auto& contact_point : closest_pair.m_points)
+                out.append(Collision(contact_point, obj_a, obj_b));
+    }
+    return out;
+}
+
 using ShapePtr = std::shared_ptr<btCollisionShape>;
 
 
@@ -345,7 +409,10 @@ PYBIND11_MODULE(_giskardpy_bullet_bindings, m) {
     m.def("get_version", []() {
         return string_format("Better PyBullet. Built: %s %s", __DATE__, __TIME__);
     });
-    m.attr("__version__") = "1.0.0";
+    m.attr("__version__") = "1.1.0";
+
+    py::class_<PreparedDistanceQuery>(m, "PreparedDistanceQuery", "The pairs of a get_closest_filtered_map_batch query and their maximum distances, converted once to be checked many times. It keeps its objects alive.")
+        .def(py::init<py::dict>(), py::arg("query"));
 
 // VECTORIZATION
 
@@ -796,6 +863,7 @@ PYBIND11_MODULE(_giskardpy_bullet_bindings, m) {
         .def("get_closest_filtered_batch", &py_get_closest_filtered_batch, "Batches the checks for closest objects w.r.t to a set of given objects.", py::arg("query"))
         .def("get_closest_filtered_POD", &py_get_closest_filtered_POD, "Performs a distance check of the first given object against a list of other objects.", py::arg("obj_a"), py::arg("object_queries"))
         .def("get_closest_filtered_POD_batch", &py_get_closest_filtered_POD_batch, "Batches the checks for closest objects w.r.t to a set of given objects.", py::arg("query"))
+        .def("get_closest_prepared", &py_get_closest_prepared, "Performs the distance checks of a prepared query, skipping pairs whose bounding boxes are further apart than their maximum distance. Returns the same contacts as get_closest_filtered_map_batch with the dict the query was prepared from.", py::arg("query"))
         .def("get_closest_filtered_map_batch", &py_get_closest_filtered_map_batch, "Batches the checks for closest objects w.r.t to a set of given objects.", py::arg("query"))
         .def("overlap_aabb", &KineverseWorld::overlap_aabb, py::arg("aabb_min"), py::arg("aabb_max"))
         .def("update_single_aabb", &btCollisionWorld::updateSingleAabb)
